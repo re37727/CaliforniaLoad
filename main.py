@@ -89,7 +89,7 @@ def predict_peak_mw(training, testing, forecasts):
 
 
 def tune_forest(training, validation):
-    # Only past years can predict a validation year (Week 6, bagging).
+    # Train each fold on years before its validation year.
     years = training.index.year
     time_folds = [
         (np.where(years < validation_year)[0], np.where(years == validation_year)[0])
@@ -128,7 +128,7 @@ def candidate_cutoffs():
 
 def compare_alerts(training, validation, testing, high_peak_mw, forecasts):
     forest, seconds, cutoff = tune_forest(training, validation)
-    # Weeks 8 and 9: linear log odds versus an MLP with ReLU and Adam.
+    
     baselines = {
         "Logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),
         "Tree": DecisionTreeClassifier(max_depth=4, min_samples_leaf=15, random_state=SEED),
@@ -170,7 +170,7 @@ def compare_alerts(training, validation, testing, high_peak_mw, forecasts):
         elapsed = perf_counter() - start
         forecasts[name] = model.predict(testing[feature_names])
         scores[name] = dict(**alert_metrics(testing.high, forecasts[name]), seconds=elapsed)
-    # Week 6 hard voting: two of three individual classifiers must agree.
+    # Issue an alert when at least two classifiers vote yes.
     voters = ["Logistic", "Tree", "MLP"]
     forecasts["Vote"] = (forecasts[voters].sum(axis=1) >= 2).astype(int)
     scores["Vote"] = dict(

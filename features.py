@@ -49,7 +49,7 @@ def build_daily_data():
     noon_solar = hourly_window("solar", [12, 13, 14]).mean(axis=1, skipna=False)
     evening_solar = hourly_window("solar", [19, 20, 21]).mean(axis=1, skipna=False)
     year_angle = 2 * np.pi * (days.dayofyear - 1) / 365.25
-    # Shift before dropping missing dates to preserve calendar lags (Week 7).
+    # Compute lags before removing incomplete dates.
     daily = pd.DataFrame(
         {
             "peak": demand,
